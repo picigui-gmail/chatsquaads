@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-600: oklch(0.55 0.25 264);
+}
+
+:root {
+  --background: #1e1f22;
+  --foreground: #f2f3f5;
+}
+
+body {
+  @apply bg-[#1e1f22] text-[#f2f3f5] antialiased;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+/* Scrollbar Estilo Enterprise */
+::-webkit-scrollbar {
+  width: 4px; /* Más fina para look pro */
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #111214;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #000;
+}
+
+/* Animaciones para el Huddle y Alertas */
+@keyframes slideUp {
+  from { transform: translateY(10px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.animate-in {
+  animation: slideUp 0.3s ease-out forwards;
+}
