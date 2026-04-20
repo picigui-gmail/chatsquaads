@@ -1,12 +1,15 @@
 import { Server } from 'socket.io';
 import { createServer } from 'http';
+import { AccessToken } from 'livekit-server-sdk';
 
 /**
  * Socket.io Server for ChatSquaads (2026)
- * PRODUCTION-READY: Railway Fixed Handshake
+ * PRODUCTION-READY: LiveKit SFU Integration + Railway Fixed Handshake
  */
 
 const PORT = process.env.PORT || 3001;
+const LIVEKIT_API_KEY = process.env.LIVEKIT_API_KEY || 'devkey';
+const LIVEKIT_API_SECRET = process.env.LIVEKIT_API_SECRET || 'secret';
 
 // 1. Servidor HTTP que NO interfiere con Socket.io
 const httpServer = createServer((req, res) => {
@@ -17,14 +20,12 @@ const httpServer = createServer((req, res) => {
       'Access-Control-Allow-Origin': 'https://chatsquaads.vercel.app',
       'Access-Control-Allow-Credentials': 'true'
     });
-    res.end('Socket Server Operational');
+    res.end('Socket Server Operational with LiveKit');
     return;
   }
-  // Para cualquier otra ruta (como /socket.io/...), no hacemos nada 
-  // y dejamos que el motor de Socket.io tome el control.
 });
 
-// 2. Configuración de Socket.io con Origen Fijo
+// 2. Configuración de Socket.io
 const io = new Server(httpServer, {
   cors: {
     origin: ["https://chatsquaads.vercel.app", "http://localhost:3000"],
@@ -51,7 +52,23 @@ io.on('connection', (socket) => {
   socket.on('new-dm', (data) => io.emit('dm-created', data));
   socket.on('delete-channel', (data) => io.emit('channel-deleted', data));
 
-  // --- LLAMADAS ---
+  // --- LIVEKIT TOKEN GENERATION ---
+  socket.on('request-livekit-token', async (data: { room: string, identity: string, username: string }) => {
+    try {
+      const at = new AccessToken(LIVEKIT_API_KEY, LIVEKIT_API_SECRET, {
+        identity: data.identity,
+        name: data.username,
+      });
+      at.addGrant({ roomJoin: true, room: data.room, canPublish: true, canSubscribe: true });
+      const token = await at.toJwt();
+      socket.emit('livekit-token-generated', { token });
+    } catch (error) {
+      console.error('❌ Error generating LiveKit token:', error);
+      socket.emit('livekit-error', { message: 'Failed to generate token' });
+    }
+  });
+
+  // --- LLAMADAS (Legacy P2P Signalers - Kept for compatibility during migration) ---
   socket.on('initiate-call', (data) => socket.broadcast.emit('incoming-call', data));
   socket.on('accept-call', (data) => io.emit('call-accepted', data));
   socket.on('reject-call', (data) => io.emit('call-rejected', data));
